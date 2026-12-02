@@ -8,7 +8,6 @@ from dns.rdatatype import AAAA, AXFR, CNAME, SOA, A
 from kubernetes import client
 
 LOG = logging.getLogger(__name__)
-KEYALGORITHM = "hmac-sha256"  # If that doesn't work try: dns.tsig.default_algorithm
 
 
 @attr.s
@@ -25,12 +24,13 @@ class DnsDiscovery:
         self.domain = domain
         self.serial = None
         self.rdtype = AXFR
-        self.keyname = 'tsig-key'
+        self.keyname = global_options.get('tsig_keyname', 'tsig-key')
+        self.keyalgo = global_options.get('tsig_keyalgo', 'hmac-sha256')
 
         self.keyring = None
-        rndc_key = global_options.get('tsig_key', None)
-        if rndc_key:
-            self.keyring = tsigkeyring.from_text({self.keyname: rndc_key})
+        tsig_secret = global_options.get('tsig_key', None)
+        if tsig_secret:
+            self.keyring = tsigkeyring.from_text({self.keyname: tsig_secret})
 
         self.namespace = global_options['namespace']
         self.cluster_internal = global_options['incluster']
@@ -63,7 +63,7 @@ class DnsDiscovery:
             messages = xfr(self.ip, self.domain, port=self.port,
                            use_udp=False, rdtype=SOA, keyname=self.keyname,
                            keyring=self.keyring,
-                           keyalgorithm=KEYALGORITHM)
+                           keyalgorithm=self.keyalgo)
             for message in messages:
                 for answer in message.answer:
                     if answer.rdtype == SOA:
@@ -91,7 +91,7 @@ class DnsDiscovery:
         for message in xfr(self.ip, self.domain, port=self.port,
                            use_udp=False, rdtype=self.rdtype,
                            keyname=self.keyname, keyring=self.keyring,
-                           keyalgorithm=KEYALGORITHM):
+                           keyalgorithm=self.keyalgo):
             for answer in message.answer:
                 if answer.rdtype in [A, AAAA, CNAME] and answer.name:
                     for pattern, item in self._patterns.items():

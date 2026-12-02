@@ -37,6 +37,8 @@ password
     A password used as a seed for the `master-password algorithm <https://masterpassword.app/masterpassword-algorithm.pdf>`_ to generate long-form passwords specific for each vCenter discovered.
 
 tsig_key
+tsig_keyname
+tsig_keyalgo
     A transaction signature key used to authenticate the communication with the DNS-service and retrieve DNS-messages
 
 manage_service_user_passwords
